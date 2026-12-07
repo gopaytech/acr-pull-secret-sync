@@ -1,0 +1,14 @@
+apiVersion: v2
+name: acr-pull-secret-sync
+description: Keeps an Alibaba Cloud Container Registry (Enterprise Edition) image pull secret fresh in every selected namespace.
+type: application
+version: 0.1.0
+appVersion: "v0.1.0"
+keywords:
+  - alibaba-cloud
+  - acr
+  - container-registry
+  - imagepullsecret
+home: https://github.com/gopaytech/acr-pull-secret-sync
+sources:
+  - https://github.com/gopaytech/acr-pull-secret-sync

@@ -1,0 +1,112 @@
+{{- $region := required "acr.region is required" .Values.acr.region }}
+{{- $instance := required "acr.instanceId is required" .Values.acr.instanceId }}
+{{- if not .Values.acr.registries }}
+{{- fail "acr.registries needs at least one registry hostname" }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "acr-pull-secret-sync.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "acr-pull-secret-sync.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "acr-pull-secret-sync.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "acr-pull-secret-sync.selectorLabels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      serviceAccountName: {{ include "acr-pull-secret-sync.serviceAccountName" . }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.priorityClassName }}
+      priorityClassName: {{ . }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: acr-pull-secret-sync
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          env:
+            - name: ACR_REGION
+              value: {{ $region | quote }}
+            - name: ACR_INSTANCE_ID
+              value: {{ $instance | quote }}
+            {{- with .Values.acr.endpoint }}
+            - name: ACR_ENDPOINT
+              value: {{ . | quote }}
+            {{- end }}
+            - name: ACR_REGISTRIES
+              value: {{ join "," .Values.acr.registries | quote }}
+            - name: SECRET_NAME
+              value: {{ .Values.secretName | quote }}
+            - name: NAMESPACE_INCLUDE
+              value: {{ .Values.namespaces.include | quote }}
+            {{- with .Values.namespaces.exclude }}
+            - name: NAMESPACE_EXCLUDE
+              value: {{ . | quote }}
+            {{- end }}
+            - name: REFRESH_INTERVAL
+              value: {{ .Values.refreshInterval | quote }}
+            - name: ADOPT_EXISTING_SECRETS
+              value: {{ .Values.adoptExistingSecrets | quote }}
+            - name: LOG_LEVEL
+              value: {{ .Values.logLevel | quote }}
+            - name: LISTEN_ADDR
+              value: ":8080"
+            {{- with .Values.credentials.existingSecret }}
+            - name: ALIBABA_CLOUD_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: {{ . }}
+                  key: {{ $.Values.credentials.accessKeyIdKey }}
+            - name: ALIBABA_CLOUD_ACCESS_KEY_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ . }}
+                  key: {{ $.Values.credentials.accessKeySecretKey }}
+            {{- end }}
+            {{- with .Values.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          ports:
+            - name: http
+              containerPort: 8080
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

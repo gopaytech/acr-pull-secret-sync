@@ -1,0 +1,11 @@
+acr-pull-secret-sync writes the secret "{{ .Values.secretName }}" into every namespace that matches
+"{{ .Values.namespaces.include }}"{{ with .Values.namespaces.exclude }} and does not match "{{ . }}"{{ end }}.
+
+Check that it works:
+  kubectl -n {{ .Release.Namespace }} logs deploy/{{ include "acr-pull-secret-sync.fullname" . }}
+  kubectl get secrets -A -l app.kubernetes.io/managed-by=acr-pull-secret-sync
+
+Use it in a pod:
+  spec:
+    imagePullSecrets:
+      - name: {{ .Values.secretName }}

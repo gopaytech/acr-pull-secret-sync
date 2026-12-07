@@ -1,0 +1,9 @@
+# Values used by CI to lint and render the chart.
+acr:
+  region: ap-southeast-5
+  instanceId: cri-xxxxxxxx
+  registries:
+    - example-registry.ap-southeast-5.cr.aliyuncs.com
+    - example-registry-vpc.ap-southeast-5.cr.aliyuncs.com
+credentials:
+  existingSecret: acr-credentials

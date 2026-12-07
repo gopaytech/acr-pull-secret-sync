@@ -1,0 +1,97 @@
+image:
+  repository: ghcr.io/gopaytech/acr-pull-secret-sync
+  # Defaults to the chart appVersion.
+  tag: v0.1.0
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+acr:
+  # Region of the Container Registry instance, e.g. ap-southeast-5. Required.
+  region: ""
+  # Container Registry Enterprise Edition instance ID (cri-...). Required.
+  instanceId: ""
+  # API endpoint. Empty means cr.<region>.aliyuncs.com.
+  endpoint: ""
+  # Registry hostnames written into the pull secret. Required.
+  # Add the VPC hostname too if nodes pull through it.
+  registries: []
+  #  - example-registry.ap-southeast-5.cr.aliyuncs.com
+  #  - example-registry-vpc.ap-southeast-5.cr.aliyuncs.com
+
+# Name of the pull secret created in each namespace.
+secretName: acr-pull-secret
+
+namespaces:
+  # Go regular expression. Namespaces that match get the secret.
+  include: ".*"
+  # Go regular expression. Namespaces that match are skipped. Empty means none.
+  exclude: "^kube-"
+
+# How often a new token is fetched. The token is valid for 1 hour,
+# so this must be between 1m and 59m.
+refreshInterval: 30m
+
+# Overwrite a secret with the same name that this tool did not create.
+# Turn this on when you migrate from another tool.
+adoptExistingSecrets: false
+
+logLevel: info
+
+# Alibaba Cloud credentials. The tool uses the Alibaba Cloud default
+# credential chain, so you can use one of:
+#  - an AccessKey pair from an existing Secret (below), or
+#  - RRSA on ACK: leave existingSecret empty and annotate the service account,
+#  - the ECS instance RAM role: leave existingSecret empty.
+# The RAM identity needs the cr:GetAuthorizationToken action on the instance.
+credentials:
+  existingSecret: ""
+  accessKeyIdKey: ALIBABA_CLOUD_ACCESS_KEY_ID
+  accessKeySecretKey: ALIBABA_CLOUD_ACCESS_KEY_SECRET
+
+# Extra environment variables for the container.
+extraEnv: []
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+rbac:
+  create: true
+
+replicaCount: 1
+
+podAnnotations: {}
+podLabels: {}
+priorityClassName: ""
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: 65532
+  capabilities:
+    drop:
+      - ALL
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    memory: 128Mi
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
